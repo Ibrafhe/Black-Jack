@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N+1 и индекс</title>
+<style>
+:root {
+  --bg: #14161a; --panel: #1d2026; --line: #2c3038; --text: #e8e6e3; --muted: #9aa0a8;
+  --orange: #ff8a3d; --blue: #5aa9ff; --green: #5fd18b; --purple: #c38bff; --red: #ff5f6d;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 20px 16px 40px; }
+.wrap { max-width: 1040px; margin: 0 auto; }
+h1 { font-size: 22px; margin-bottom: 2px; }
+h1 span { color: var(--orange); }
+.sub { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+@media (max-width: 760px) { .row { grid-template-columns: 1fr; } }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.box h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 10px; font-weight: 600; display: flex; justify-content: space-between; }
+.step-no { color: var(--orange); font-weight: 700; }
+.caption b { color: var(--orange); font-weight: 600; }
+pre { font: 13.5px/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+.code .hl { background: rgba(255, 138, 61, .18); display: block; margin: 0 -6px; padding: 0 6px; border-radius: 4px; }
+.code .c { color: var(--muted); }
+.sql div { padding: 1px 0; }
+.sql .q { color: var(--blue); }
+.sql .q.new { color: var(--orange); }
+.sql .skip { color: var(--green); }
+.count { color: var(--orange); font-size: 15px; letter-spacing: 0; text-transform: none; }
+.count.good { color: var(--green); }
+.tables { display: flex; gap: 14px; flex-wrap: wrap; }
+table { border-collapse: collapse; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+caption { text-align: left; color: var(--blue); font-weight: 600; padding-bottom: 4px; white-space: nowrap; }
+th, td { border: 1px solid var(--line); padding: 3px 9px; text-align: left; }
+th { color: var(--muted); font-weight: 600; }
+tr.read td { background: rgba(255, 95, 109, .16); }
+tr.hit td { background: rgba(95, 209, 139, .22); }
+tr.cur td { outline: 2px solid var(--orange); outline-offset: -2px; }
+.empty { color: var(--muted); font-style: italic; }
+.nav { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+button { font: inherit; font-weight: 600; background: var(--orange); color: #1a1208; border: 0; border-radius: 8px; padding: 9px 18px; cursor: pointer; }
+button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+button:disabled { opacity: .35; cursor: default; }
+.dots { display: flex; gap: 5px; flex-wrap: wrap; margin-left: auto; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); cursor: pointer; }
+.dot.on { background: var(--orange); }
+.hint { color: var(--muted); font-size: 13px; margin-top: 10px; }
+.fade-in { animation: fade .45s ease both; }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span>N+1</span> и индекс: по шагам</h1>
+  <p class="sub">Lab 24. Слева код маршрута, справа каждый SQL-запрос, который он отправляет в базу. Снизу таблицы в базе.</p>
+
+  <div class="row">
+    <div class="box">
+      <h2>Код</h2>
+      <pre class="code" id="code"></pre>
+    </div>
+    <div class="box">
+      <h2><span>SQL-запросы</span><span class="count" id="count"></span></h2>
+      <div class="sql" id="sql"></div>
+    </div>
+  </div>
+
+  <div class="box" style="margin-top:12px">
+    <h2>Шаг <span class="step-no" id="no"></span></h2>
+    <p class="caption" id="cap"></p>
+  </div>
+
+  <div class="box" style="margin-top:12px">
+    <h2>База данных</h2>
+    <div class="tables" id="db"></div>
+  </div>
+
+  <div class="nav">
+    <button class="ghost" id="prev">Назад</button>
+    <button id="next">Дальше</button>
+    <div class="dots" id="dots"></div>
+  </div>
+  <p class="hint">Стрелки ← и → на клавиатуре тоже работают.</p>
+</div>
+
+<script>
+const LOTS = [[1, "Old bike", 3], [2, "Guitar", 7], [3, "Lamp", 3], [4, "Chair", 9], [5, "Phone", 12]];
+const USERS = [[3, "aru"], [7, "dias"], [9, "miras"], [12, "alisa"]];
+const BIDS = [[1, 2, 6000], [2, 5, 900], [3, 2, 6500], [4, 1, 300], [5, 4, 1200], [6, 2, 7000],
+              [7, 3, 150], [8, 5, 950], [9, 1, 350], [10, 4, 1300], [11, 3, 200], [12, 5, 990]];
+
+const CODE_N1 = [
+  "stmt = select(Lot).limit(5)",
+  "for lot in session.scalars(stmt):",
+  "    lot_out(lot)   <span class=\"c\"># uses lot.owner.name</span>",
+];
+const CODE_SEL = [
+  "stmt = (select(Lot)",
+  "        .options(selectinload(Lot.owner))",
+  "        .limit(5))",
+  "for lot in session.scalars(stmt):",
+  "    lot_out(lot)   <span class=\"c\"># owner already loaded</span>",
+];
+const CODE_BIDS = [
+  "select(Bid).where(Bid.lot_id == 2)",
+];
+
+const Q_LOTS = "SELECT * FROM lots LIMIT 5";
+const qUser = id => `SELECT * FROM users WHERE id = ${id}`;
+
+// lotRow: which lot row is current; users: which user ids are loaded so far
+const STEPS = [
+  { code: CODE_N1, hl: [0], sql: [Q_LOTS], lotsCur: null, loaded: [],
+    cap: "Маршрут <b>GET /lots</b> берёт 5 лотов. Это один запрос. В строке лота есть только <code>owner_id</code>, имени владельца там нет." },
+  { code: CODE_N1, hl: [2], sql: [Q_LOTS, qUser(3)], lotsCur: 0, loaded: [3],
+    cap: "<code>lot_out</code> для лота 1 пишет <code>lot.owner.name</code>. Владельца в памяти ещё нет, и SQLAlchemy <b>тихо</b> делает второй запрос: за пользователем 3." },
+  { code: CODE_N1, hl: [2], sql: [Q_LOTS, qUser(3), qUser(7)], lotsCur: 1, loaded: [3, 7],
+    cap: "Лот 2, владелец 7. Ещё один запрос. Каждый лот тянет за собой свой запрос." },
+  { code: CODE_N1, hl: [2], sql: [Q_LOTS, qUser(3), qUser(7), "skip:лот 3: пользователь 3 уже загружен, запроса нет"], lotsCur: 2, loaded: [3, 7],
+    cap: "Лот 3 снова принадлежит пользователю 3. Он уже в памяти сессии, поэтому запроса <b>нет</b>. Вот почему на 50 лотов bench.py показал не 51 запрос, а чуть меньше." },
+  { code: CODE_N1, hl: [2], sql: [Q_LOTS, qUser(3), qUser(7), "skip:лот 3: пользователь 3 уже загружен, запроса нет", qUser(9), qUser(12)], lotsCur: 4, loaded: [3, 7, 9, 12],
+    cap: "Лоты 4 и 5: ещё два запроса. Итого 1 запрос за список и по запросу почти на каждую строку. Это и есть <b>N+1</b>. На 1 000 ставок так выходят сотни запросов." },
+  { code: CODE_SEL, hl: [1], sql: [Q_LOTS], lotsCur: null, loaded: [],
+    cap: "Исправление: <b>selectinload(Lot.owner)</b>. Этим мы заранее говорим SQLAlchemy, что владельцы понадобятся. Сначала тот же запрос за лотами." },
+  { code: CODE_SEL, hl: [1], sql: [Q_LOTS, "SELECT * FROM users WHERE id IN (3, 7, 9, 12)"], lotsCur: null, loaded: [3, 7, 9, 12], good: true,
+    cap: "Сразу после него <b>один</b> запрос за всеми владельцами: <code>WHERE id IN (...)</code>. Цикл по лотам больше ничего не спрашивает у базы. Было 5, стало 2, и на 1 000 строк тоже будет 2." },
+  { code: CODE_BIDS, hl: [0], sql: ["SELECT * FROM bids WHERE lot_id = 2"], bids: "scan",
+    cap: "Вторая проблема. Ставки лота 2. Индекса нет, план SQLite: <b>SCAN bids</b>. Он читает <b>все</b> строки подряд (красные) и проверяет каждую. 12 строк из 12. В bench.db их 200 000." },
+  { code: CODE_BIDS, hl: [0], sql: ["SELECT * FROM bids WHERE lot_id = 2"], bids: "index", good: true,
+    cap: "С <b>index=True</b> у SQLite есть отдельный список, отсортированный по <code>lot_id</code>. План: <b>SEARCH bids USING INDEX</b>. Он находит в нём <code>lot_id = 2</code> и читает только эти 3 строки (зелёные)." },
+  { code: ["python bench.py"], hl: [], sql: [], summary: true,
+    cap: "Результат на эталонном решении (аукцион). Ваши числа будут другими, но разница будет такой же заметной. Запишите свои в <code>REPORT.md</code>." },
+];
+
+let i = 0;
+const $ = id => document.getElementById(id);
+
+function lotsTable(s) {
+  const rows = LOTS.map((r, k) => `<tr class="${s.lotsCur === k ? "cur" : ""}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+  return `<table><caption>lots</caption><tr><th>id</th><th>title</th><th>owner_id</th></tr>${rows}</table>`;
+}
+function usersTable(s) {
+  const rows = USERS.map(r => `<tr class="${s.loaded.includes(r[0]) ? "hit" : ""}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+  return `<table><caption>users (зелёные уже в памяти)</caption><tr><th>id</th><th>name</th></tr>${rows}</table>`;
+}
+function bidsTable(mode) {
+  const rows = BIDS.map(r => {
+    const cls = mode === "scan" ? (r[1] === 2 ? "hit" : "read") : (r[1] === 2 ? "hit" : "");
+    return `<tr class="${cls}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`;
+  }).join("");
+  let html = `<table><caption>bids</caption><tr><th>id</th><th>lot_id</th><th>amount</th></tr>${rows}</table>`;
+  if (mode === "index") {
+    const sorted = [...BIDS].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    const ix = sorted.map(r => `<tr class="${r[1] === 2 ? "hit" : ""}"><td>${r[1]}</td><td>${r[0]}</td></tr>`).join("");
+    html += `<table><caption>ix_bids_lot_id</caption><tr><th>lot_id</th><th>bid id</th></tr>${ix}</table>`;
+  }
+  return html;
+}
+function summary() {
+  const rows = [["GET /lots?limit=50", "49", "2", "4.0", "1.6"],
+                ["GET /lots/1/bids (1 000 ставок)", "431", "3", "32.0", "6.7"]];
+  return `<table><caption>bench.py, эталонное решение</caption><tr><th>запрос</th><th>запросов до</th><th>после</th><th>мс до</th><th>мс после</th></tr>` +
+    rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join("") + "</table>";
+}
+
+function draw() {
+  const s = STEPS[i];
+  $("no").textContent = `${i + 1} из ${STEPS.length}`;
+  $("cap").innerHTML = s.cap;
+  $("code").innerHTML = s.code.map((line, k) => s.hl.includes(k) ? `<span class="hl">${line}</span>` : line).join("\n");
+  let n = 0;
+  $("sql").innerHTML = s.sql.length ? s.sql.map((q, k) => {
+    if (q.startsWith("skip:")) return `<div class="skip">${q.slice(5)}</div>`;
+    n++;
+    return `<div class="q ${k === s.sql.length - 1 && i > 0 ? "new" : ""}"><pre>${q}</pre></div>`;
+  }).join("") : '<span class="empty">нет</span>';
+  $("count").textContent = s.sql.length ? `${n} ${n === 1 ? "запрос" : n < 5 ? "запроса" : "запросов"}` : "";
+  $("count").className = "count" + (s.good ? " good" : "");
+  $("db").innerHTML = s.summary ? summary() : s.bids ? bidsTable(s.bids) : lotsTable(s) + usersTable(s);
+  for (const id of ["sql", "db", "cap"]) { const e = $(id); e.classList.remove("fade-in"); void e.offsetWidth; e.classList.add("fade-in"); }
+  $("prev").disabled = i === 0;
+  $("next").disabled = i === STEPS.length - 1;
+  [...$("dots").children].forEach((d, k) => d.classList.toggle("on", k === i));
+}
+
+STEPS.forEach((_, k) => { const d = document.createElement("span"); d.className = "dot"; d.onclick = () => { i = k; draw(); }; $("dots").appendChild(d); });
+$("prev").onclick = () => { if (i > 0) { i--; draw(); } };
+$("next").onclick = () => { if (i < STEPS.length - 1) { i++; draw(); } };
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") $("next").click();
+  if (e.key === "ArrowLeft") $("prev").click();
+});
+draw();
+</script>
+</body>
+</html>
