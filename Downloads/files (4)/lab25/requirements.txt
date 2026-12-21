@@ -1,7 +1,0 @@
-fastapi[standard]
-sqlalchemy
-alembic
-pydantic-settings
-pyjwt
-pwdlib[argon2]
-pytest
