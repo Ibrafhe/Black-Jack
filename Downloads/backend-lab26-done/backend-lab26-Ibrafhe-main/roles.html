@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Роли: кто что может</title>
+<style>
+:root {
+  --bg: #14161a; --panel: #1d2026; --line: #2c3038; --text: #e8e6e3; --muted: #9aa0a8;
+  --orange: #ff8a3d; --blue: #5aa9ff; --green: #5fd18b; --purple: #c38bff; --red: #ff5f6d;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 20px 16px 40px; }
+.wrap { max-width: 1040px; margin: 0 auto; }
+h1 { font-size: 22px; margin-bottom: 2px; }
+h1 span { color: var(--orange); }
+.sub { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+.row { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; margin-top: 12px; }
+@media (max-width: 760px) { .row { grid-template-columns: 1fr; } }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.box h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 10px; font-weight: 600; display: flex; justify-content: space-between; gap: 10px; }
+.step-no { color: var(--orange); font-weight: 700; }
+.part { color: var(--blue); text-transform: none; letter-spacing: 0; font-size: 14px; }
+.caption b { color: var(--orange); font-weight: 600; }
+code { font: 14px ui-monospace, Menlo, Consolas, monospace; background: rgba(255, 255, 255, .06); padding: 0 4px; border-radius: 4px; }
+pre { font: 13px/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+.code { font-size: 12.5px; }
+.code div { min-height: 1.6em; }
+.code .hl { background: rgba(255, 138, 61, .18); margin: 0 -6px; padding: 0 6px; border-radius: 4px; }
+.code .c { color: var(--muted); }
+.req { font: 600 14px ui-monospace, Menlo, Consolas, monospace; color: var(--purple); margin-bottom: 8px; }
+.req div { padding: 1px 0; }
+.sql div { padding: 1px 0; color: var(--blue); }
+.answer { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); font: 13.5px/1.6 ui-monospace, Menlo, Consolas, monospace; }
+.answer .k { color: var(--muted); }
+.answer .ok { color: var(--green); }
+.answer .bad { color: var(--red); }
+.tables { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+table { border-collapse: collapse; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+caption { text-align: left; color: var(--blue); font-weight: 600; padding-bottom: 4px; white-space: nowrap; }
+th, td { border: 1px solid var(--line); padding: 3px 9px; text-align: left; }
+th { color: var(--muted); font-weight: 600; }
+td.note { border: 0; color: var(--muted); font-family: system-ui, sans-serif; font-size: 13px; }
+tr.read td:not(.note) { background: rgba(255, 95, 109, .16); }
+tr.hit td:not(.note) { background: rgba(95, 209, 139, .22); }
+tr.page td:not(.note) { background: rgba(90, 169, 255, .2); }
+tr.gone td:not(.note) { text-decoration: line-through; opacity: .4; }
+tr.lost td:not(.note) { outline: 2px dashed var(--red); outline-offset: -2px; }
+tr.lost td.note { color: var(--red); font-weight: 600; }
+tr.hit td.note { color: var(--green); }
+.bars { width: 100%; display: grid; grid-template-columns: 130px 1fr 70px; gap: 8px 12px; align-items: center; font: 13.5px ui-monospace, Menlo, Consolas, monospace; max-width: 760px; }
+.bar { height: 22px; border-radius: 5px; color: #1a1208; font: 600 12px system-ui, sans-serif; display: flex; align-items: center; padding: 0 8px; white-space: nowrap; overflow: visible; }
+.bar.red { background: var(--red); }
+.bar.green { background: var(--green); }
+.legend { color: var(--muted); font-size: 13px; margin-top: 10px; }
+.empty { color: var(--muted); font-style: italic; }
+.nav { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+button { font: inherit; font-weight: 600; background: var(--orange); color: #1a1208; border: 0; border-radius: 8px; padding: 9px 18px; cursor: pointer; }
+button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+button:disabled { opacity: .35; cursor: default; }
+.dots { display: flex; gap: 5px; flex-wrap: wrap; margin-left: auto; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); cursor: pointer; }
+.dot.on { background: var(--orange); }
+.hint { color: var(--muted); font-size: 13px; margin-top: 10px; }
+.fade-in { animation: fade .45s ease both; }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.gates { margin: 4px 0 8px; }
+.tables { overflow-x: auto; }
+pre.code, .sql pre, .answer { overflow-wrap: anywhere; }
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.who { font: 600 13px ui-monospace, Menlo, Consolas, monospace; color: var(--purple); }
+.arr { color: var(--muted); }
+.gate { border: 1px solid var(--line); border-radius: 8px; padding: 3px 7px; font-size: 12px; display: flex; flex-direction: column; line-height: 1.3; }
+.gate b { font: 600 11.5px ui-monospace, Menlo, Consolas, monospace; }
+.gate span { color: var(--muted); min-height: 1.3em; }
+.gate.pass { border-color: var(--green); background: rgba(95, 209, 139, .12); }
+.gate.pass span { color: var(--green); }
+.gate.stop { border-color: var(--red); background: rgba(255, 95, 109, .14); }
+.gate.stop span { color: var(--red); font-weight: 700; }
+.gate.idle { opacity: .35; }
+.gate.skip { opacity: .35; border-style: dashed; }
+td.y { color: var(--green); font-weight: 600; }
+td.n { color: var(--red); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span>Роли</span>: кто что может</h1>
+  <p class="sub">Lab 26. Слева код, справа запрос и двое ворот, через которые он проходит. Снизу таблицы в базе.</p>
+
+  <div class="row">
+    <div class="box">
+      <h2>Код</h2>
+      <pre class="code" id="code"></pre>
+    </div>
+    <div class="box">
+      <h2>Запрос</h2>
+      <div class="req" id="req"></div>
+      <div class="gates" id="gates"></div>
+      <div class="sql" id="sql"></div>
+      <div class="answer" id="answer"></div>
+    </div>
+  </div>
+
+  <div class="box" style="margin-top:12px">
+    <h2><span>Шаг <span class="step-no" id="no"></span></span><span class="part" id="part"></span></h2>
+    <p class="caption" id="cap"></p>
+  </div>
+
+  <div class="box" style="margin-top:12px">
+    <h2>База данных</h2>
+    <div class="tables" id="db"></div>
+    <p class="legend" id="legend"></p>
+  </div>
+
+  <div class="nav">
+    <button class="ghost" id="prev">Назад</button>
+    <button id="next">Дальше</button>
+    <div class="dots" id="dots"></div>
+  </div>
+  <p class="hint">Стрелки ← и → на клавиатуре тоже работают.</p>
+</div>
+
+<script>
+const C = '<span class="c">';
+const CODE_MODEL = [
+  "class User(Base):",
+  '    __tablename__ = "users"',
+  "",
+  "    id: Mapped[int] = mapped_column(primary_key=True)",
+  "    name: Mapped[str] = mapped_column(unique=True)",
+  "    display_name: Mapped[str]",
+  "    password_hash: Mapped[str]",
+  '    role: Mapped[str] = mapped_column(server_default="user")',
+];
+const CODE_BAD_DEFAULT = [
+  `    role: Mapped[str] = mapped_column(default="user")   ${C}# без server_</span>`,
+  "",
+  `${C}# миграция, которую сделал autogenerate:</span>`,
+  "batch_op.add_column(sa.Column('role', sa.String(), nullable=False))",
+];
+const CODE_MIGRATION = [
+  `${C}# migrations/versions/..._add_role.py</span>`,
+  "def upgrade() -> None:",
+  "    with op.batch_alter_table('users', schema=None) as batch_op:",
+  "        batch_op.add_column(sa.Column('role', sa.String(),",
+  "                            server_default='user', nullable=False))",
+];
+const CODE_FORBID = [
+  "class UserIn(BaseModel):",
+  '    model_config = ConfigDict(extra="forbid")',
+  "    name: Annotated[str, Field(min_length=2, max_length=32)]",
+  "    password: Annotated[str, Field(min_length=8, max_length=128)]",
+  "    display_name: ... | None = None",
+];
+const CODE_SCRIPT = [
+  `${C}# make_admin.py (уже лежит в репозитории)</span>`,
+  "with engine.begin() as conn:",
+  "    conn.execute(update(User)",
+  "                 .where(User.name == name)",
+  '                 .values(role="admin"))',
+];
+const CODE_GATES = [
+  "def get_current_user(token, session) -> User:     " + C + "# ворота 1</span>",
+  "    user = user_from_token(session, token)",
+  "    if user is None:",
+  '        raise HTTPException(401, "Invalid or expired token")',
+  "    return user",
+  "",
+  "def require_admin(user: CurrentUser) -> User:     " + C + "# ворота 2</span>",
+  '    if user.role != "admin":',
+  '        raise HTTPException(403, "Admins only")',
+  "    return user",
+  "",
+  "AdminUser = Annotated[User, Depends(require_admin)]",
+  "",
+  '@router.get("", response_model=list[UserOut])',
+  "def list_users(session: SessionDep, admin: AdminUser):",
+  "    return session.scalars(select(User).order_by(User.id)).all()",
+];
+const CODE_SET_ROLE = [
+  '@router.patch("/{user_id}/role", response_model=UserOut)',
+  "def set_role(user_id: int, payload: RoleIn,",
+  "             session: SessionDep, admin: AdminUser):",
+  "    user = session.get(User, user_id)",
+  "    if user is None:",
+  '        raise HTTPException(404, f"User {user_id} not found")',
+  "    user.role = payload.role",
+  "    session.commit()",
+];
+const CODE_TOKEN = [
+  `${C}# что лежит внутри токена aida (lab 15):</span>`,
+  '{"sub": "aida", "exp": 1764600000}',
+  "",
+  `${C}# ворота 1 на каждом запросе:</span>`,
+  'payload = read_access_token(token)          ' + C + '# кто это</span>',
+  'user = select(User).where(User.name == payload["sub"])',
+  'user.role                                   ' + C + '# роль из базы, свежая</span>',
+];
+const CODE_DELETE = [
+  '@router.delete("/{lot_id}", status_code=204)',
+  "def delete_lot(lot_id: int, session: SessionDep, user: CurrentUser):",
+  "    lot = find_lot(session, lot_id)",
+  '    if lot.owner_id != user.id and user.role != "admin":',
+  '        raise HTTPException(403, f"Lot {lot_id} belongs to another user")',
+  "    session.delete(lot)",
+  "    session.commit()",
+  "",
+  `${C}# PATCH не трогаем: менять чужой лот может только владелец</span>`,
+];
+
+// users: [id, name, role]; role null = no column yet
+function users(rows, { role = true, cls = {}, notes = {}, caption = "users" } = {}) {
+  const head = `<tr><th>id</th><th>name</th>${role ? "<th>role</th>" : ""}<th class="note" style="border:0"></th></tr>`;
+  const body = rows.map(([id, name, r]) =>
+    `<tr class="${cls[id] || ""}"><td>${id}</td><td>${name}</td>${role ? `<td>${r}</td>` : ""}<td class="note">${notes[id] || ""}</td></tr>`).join("");
+  return `<table><caption>${caption}</caption>${head}${body}</table>`;
+}
+function lots({ cls = {}, notes = {}, gone = [] } = {}) {
+  const rows = [[5, "Old bike", "aida"], [6, "Guitar", "marat"], [7, "Lamp", "boss"]];
+  const body = rows.map(([id, t, o]) =>
+    `<tr class="${gone.includes(id) ? "gone" : (cls[id] || "")}"><td>${id}</td><td>${t}</td><td>${o}</td><td class="note">${notes[id] || ""}</td></tr>`).join("");
+  return `<table><caption>lots</caption><tr><th>id</th><th>title</th><th>owner</th><th class="note" style="border:0"></th></tr>${body}</table>`;
+}
+const U0 = [[1, "boss"], [2, "aida"], [3, "marat"]];
+const U1 = [[1, "boss", "user"], [2, "aida", "user"], [3, "marat", "user"]];
+const U2 = [[1, "boss", "admin"], [2, "aida", "user"], [3, "marat", "user"]];
+const U3 = [[1, "boss", "admin"], [2, "aida", "admin"], [3, "marat", "user"]];
+
+// gates: [who, gate1, gate2, route]; each "pass" | "stop" | "idle" | "skip"
+function gates(who, g1, g2, route, label2 = "AdminUser") {
+  const g = (cls, name, txt) => `<div class="gate ${cls}"><b>${name}</b><span>${txt}</span></div>`;
+  const t = { pass: "пропустил", stop: "", idle: "", skip: "не нужен" };
+  return `<div class="flow"><div class="who">${who}</div><div class="arr">→</div>` +
+    g(g1[0], "CurrentUser", g1[1] || t[g1[0]]) + '<div class="arr">→</div>' +
+    g(g2[0], label2, g2[1] || t[g2[0]]) + '<div class="arr">→</div>' +
+    g(route[0], "маршрут", route[1] || t[route[0]]) + "</div>";
+}
+
+const ans = (label, txt, ok = true) =>
+  `<span class="k">${label}</span> <span class="${ok ? "ok" : "bad"}">${txt}</span>`;
+
+const RIGHTS = `<table><caption>таблица прав</caption>
+<tr><th>запрос</th><th>без токена</th><th>user</th><th>admin</th></tr>
+<tr><td>GET /lots</td><td class="y">200</td><td class="y">200</td><td class="y">200</td></tr>
+<tr><td>POST /lots</td><td class="n">401</td><td class="y">201</td><td class="y">201</td></tr>
+<tr><td>PATCH чужой лот</td><td class="n">401</td><td class="n">403</td><td class="n">403</td></tr>
+<tr><td>DELETE чужой лот</td><td class="n">401</td><td class="n">403</td><td class="y">204</td></tr>
+<tr><td>GET /users</td><td class="n">401</td><td class="n">403</td><td class="y">200</td></tr>
+<tr><td>PATCH /users/{id}/role</td><td class="n">401</td><td class="n">403</td><td class="y">200</td></tr>
+</table>`;
+
+const STEPS = [
+  { part: "Часть 1. Роль в базе", code: CODE_MODEL.slice(0, 7), hl: [], req: [], db: users(U0, { role: false }),
+    cap: "До сих пор все пользователи равны: каждый может создать лот и менять только свои. Но кто-то должен убирать спам и смотреть список всех пользователей. Для этого нужен <b>админ</b>." },
+  { part: "Часть 1. Роль в базе", code: CODE_MODEL, hl: [7], req: [], db: users(U0, { role: false }),
+    cap: "Одна строка в модели: столбец <code>role</code>. В нём <b>\"user\"</b> или <b>\"admin\"</b>. Но в таблице уже есть три пользователя. Что база запишет им в новый столбец?" },
+  { part: "Часть 1. Роль в базе", code: CODE_BAD_DEFAULT, hl: [0, 3], req: ["alembic upgrade head"],
+    sql: ["ALTER TABLE users ADD COLUMN role VARCHAR NOT NULL"],
+    answer: ans("ошибка:", "Cannot add a NOT NULL column with default value NULL", false),
+    db: users(U0.map(([id, n]) => [id, n, "?"]), { cls: { 1: "lost", 2: "lost", 3: "lost" } }),
+    cap: "Попробуем <code>default=\"user\"</code>. Его знает только Python: SQLAlchemy подставит \"user\", когда <b>вы</b> создаёте <code>User(...)</code> в коде. В миграцию он не попадает. База не знает, что писать трём старым строкам, а пустое место <code>NOT NULL</code> запрещает. Миграция падает." },
+  { part: "Часть 1. Роль в базе", code: CODE_MIGRATION, hl: [3, 4], req: ["alembic upgrade head"],
+    sql: ["ALTER TABLE users ADD COLUMN role VARCHAR\n    DEFAULT 'user' NOT NULL"],
+    answer: ans("готово:", "у всех старых строк role = user"),
+    db: users(U1, { cls: { 1: "hit", 2: "hit", 3: "hit" } }),
+    cap: "<code>server_default=\"user\"</code> пишется в саму таблицу: <code>DEFAULT 'user'</code>. Теперь база сама заполняет старые строки. Хватает одной миграции. С <code>display_name</code> в lab 23 так было нельзя: там у каждого своё значение, а тут у всех одно." },
+  { part: "Часть 1. Роль в базе", code: CODE_FORBID, hl: [1], req: ['POST /users', '{"name": "hacker", "password": "12345678",', ' "role": "admin"}'],
+    answer: ans("ответ:", "422 extra_forbidden: role", false), db: users(U1),
+    cap: "Хитрый пользователь шлёт <code>\"role\": \"admin\"</code> при регистрации. Без <code>extra=\"forbid\"</code> Pydantic молча выбросил бы это поле. С ним ответ <b>422</b>: такого поля нет. Ни один маршрут API не даёт стать админом." },
+  { part: "Часть 1. Роль в базе", code: CODE_SCRIPT, hl: [2, 3, 4], req: ["python make_admin.py boss"],
+    sql: ["UPDATE users SET role = 'admin' WHERE name = 'boss'"],
+    answer: ans("ответ:", "boss is now 'admin'"), db: users(U2, { cls: { 1: "hit" }, notes: { 1: "первый админ" } }),
+    cap: "Тогда как появляется первый админ? <b>Руками</b>, мимо API: скрипт, SQL или миграция с данными. Это может только тот, у кого есть доступ к серверу и базе. Маршрут «сделай меня админом» мог бы вызвать кто угодно из интернета." },
+
+  { part: "Часть 2. Двое ворот", code: CODE_GATES, hl: [2, 3], req: ["GET /users", "(без заголовка Authorization)"],
+    gates: gates("гость", ["stop", "401"], ["idle", ""], ["idle", ""]),
+    answer: ans("ответ:", "401 Not authenticated", false), db: users(U2),
+    cap: "Маршрут <code>GET /users</code> просит <code>admin: AdminUser</code>. FastAPI ведёт запрос через двое ворот. Первые: <code>get_current_user</code>. Токена нет, поэтому <b>401</b>: «кто вы?». До вторых ворот запрос не дошёл." },
+  { part: "Часть 2. Двое ворот", code: CODE_GATES, hl: [7, 8], req: ["GET /users", "Authorization: Bearer <токен aida>"],
+    gates: gates("aida", ["pass"], ["stop", "403"], ["idle", ""]),
+    answer: ans("ответ:", "403 Admins only", false), db: users(U2, { cls: { 2: "read" }, notes: { 2: "role = user" } }),
+    cap: "Токен aida настоящий: первые ворота пропускают и отдают дальше её строку из базы. Вторые ворота смотрят <code>user.role</code>: там \"user\". Ответ <b>403</b>: «я знаю, кто вы, и вам нельзя». Войти заново не поможет." },
+  { part: "Часть 2. Двое ворот", code: CODE_GATES, hl: [14, 15], req: ["GET /users", "Authorization: Bearer <токен boss>"],
+    gates: gates("boss", ["pass"], ["pass"], ["pass", "200"]),
+    answer: ans("ответ:", "200 [boss, aida, marat]"), db: users(U2, { cls: { 1: "hit" }, notes: { 1: "role = admin" } }),
+    cap: "boss проходит и первые, и вторые ворота, и только теперь запускается сама функция. Внутри <code>list_users</code> нет ни одного <code>if</code> про права: всю проверку сделала строка <code>admin: AdminUser</code>." },
+  { part: "Часть 2. Двое ворот", code: CODE_SET_ROLE, hl: [6, 7], req: ["PATCH /users/2/role   (boss)", '{"role": "admin"}'],
+    gates: gates("boss", ["pass"], ["pass"], ["pass", "200"]),
+    sql: ["UPDATE users SET role = 'admin' WHERE id = 2"],
+    answer: ans("ответ:", '200 {"name": "aida", "role": "admin"}'), db: users(U3, { cls: { 2: "hit" }, notes: { 2: "стала admin" } }),
+    cap: "Дальше админ назначает других через API. <code>RoleIn</code> пускает только <code>Literal[\"user\", \"admin\"]</code>: <code>{\"role\": \"boss\"}</code> даст 422. Неизвестный id даст 404." },
+  { part: "Часть 2. Двое ворот", code: CODE_TOKEN, hl: [1, 6], req: ["GET /users", "Authorization: Bearer <старый токен aida>"],
+    gates: gates("aida", ["pass"], ["pass"], ["pass", "200"]),
+    answer: ans("ответ:", "200: тот же токен, роль новая"), db: users(U3, { cls: { 2: "hit" }, notes: { 2: "читается на каждом запросе" } }),
+    cap: "aida не входила заново: у неё тот же токен, что на шаге 8. Но теперь ответ 200. В токене только <code>sub</code> и <code>exp</code>, а роль ворота читают из <b>базы</b> на каждом запросе. Если снять роль, следующий же запрос получит 403. Роль внутри токена жила бы до его <code>exp</code>." },
+
+  { part: "Часть 3. Владелец или админ", code: CODE_DELETE, hl: [3, 4], req: ["DELETE /lots/5   (marat)"],
+    gates: gates("marat", ["pass"], ["skip"], ["stop", "403"], "AdminUser"),
+    answer: ans("ответ:", "403 Lot 5 belongs to another user", false), db: lots({ cls: { 5: "read" }, notes: { 5: "владелец aida" } }),
+    cap: "Удалять лоты можно не только админу, поэтому <code>AdminUser</code> тут не подходит. Проверка «владелец <b>или</b> админ» стоит в маршруте: сначала найти лот, потом сравнить <code>owner_id</code>. marat не владелец и не админ: 403." },
+  { part: "Часть 3. Владелец или админ", code: CODE_DELETE, hl: [3, 5, 6], req: ["DELETE /lots/5   (boss)"],
+    gates: gates("boss", ["pass"], ["skip"], ["pass", "204"], "AdminUser"),
+    answer: ans("ответ:", "204 No Content"), db: lots({ gone: [5], notes: { 5: "удалён админом" } }),
+    cap: "boss не владелец, но админ: условие <code>and</code> ложно, лот удалён. А вот <code>PATCH /lots/6</code> от boss даст 403: админ убирает спам, но не переписывает чужие лоты. Так решили для этого API, и тест это проверяет." },
+  { part: "Итог", code: CODE_DELETE, hl: [3], req: [], db: RIGHTS,
+    legend: "Зелёные: можно. Красные: нельзя. Такую же таблицу вы заполните в REPORT.md, проверив каждую строку в /docs.",
+    cap: "Вся работа в одной таблице. 401 значит «нет токена», 403 значит «токен есть, прав нет». Теперь откройте <code>README.md</code> и сделайте это в своём API." },
+];
+
+let i = 0;
+const $ = id => document.getElementById(id);
+
+function draw() {
+  const s = STEPS[i];
+  $("no").textContent = `${i + 1} из ${STEPS.length}`;
+  $("part").textContent = s.part;
+  $("cap").innerHTML = s.cap;
+  $("code").innerHTML = s.code.map((line, k) => `<div class="${s.hl.includes(k) ? "hl" : ""}">${line}</div>`).join("");
+  $("req").innerHTML = s.req.length ? s.req.map(r => `<div>${r.replace(/</g, "&lt;")}</div>`).join("") : '<span class="empty">запроса нет</span>';
+  $("gates").innerHTML = s.gates || "";
+  $("gates").style.display = s.gates ? "" : "none";
+  $("sql").innerHTML = (s.sql || []).map(q => `<div><pre>${q}</pre></div>`).join("");
+  $("answer").innerHTML = s.answer || "";
+  $("answer").style.display = s.answer ? "" : "none";
+  $("db").innerHTML = s.db;
+  $("legend").textContent = s.legend || "";
+  for (const id of ["gates", "sql", "answer", "db", "cap"]) { const e = $(id); e.classList.remove("fade-in"); void e.offsetWidth; e.classList.add("fade-in"); }
+  $("prev").disabled = i === 0;
+  $("next").disabled = i === STEPS.length - 1;
+  [...$("dots").children].forEach((d, k) => d.classList.toggle("on", k === i));
+}
+
+STEPS.forEach((_, k) => { const d = document.createElement("span"); d.className = "dot"; d.onclick = () => { i = k; draw(); }; $("dots").appendChild(d); });
+$("prev").onclick = () => { if (i > 0) { i--; draw(); } };
+$("next").onclick = () => { if (i < STEPS.length - 1) { i++; draw(); } };
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") $("next").click();
+  if (e.key === "ArrowLeft") $("prev").click();
+});
+draw();
+</script>
+</body>
+</html>
